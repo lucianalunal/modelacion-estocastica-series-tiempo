@@ -116,25 +116,27 @@ Para una serie $X_1, \dots, X_n$ se calculan tanto los estimadores insesgados ($
 
 ### 2. Normalización y desnormalización
 
-- **Logaritmo natural**: $Y_i = \ln(X_i)$, con inversa $X_i = e^{Y_i}$.
-- **Box-Cox**: para $\lambda \neq 0$,
+**Logaritmo natural**: $Y_i = \ln(X_i)$, con inversa $X_i = e^{Y_i}$.
 
-  $$
-  Y_i = \frac{X_i^\lambda - 1}{\lambda}, \qquad X_i = (\lambda Y_i + 1)^{1/\lambda}
-  $$
+**Box-Cox**: para $\lambda \neq 0$, se aplica la transformación de potencia y su inversa:
 
-  En modo automático, $\lambda$ se ajusta numéricamente para llevar la asimetría $g$ de $Y$ lo más cerca posible de $0$.
-- **Doble potencia Box-Cox (TSPT)**: parte de los valores Box-Cox centrados respecto a su media $\bar{y}$ y aplica una transformación de potencia con signo:
+```math
+Y_i = \frac{X_i^\lambda - 1}{\lambda}, \qquad X_i = (\lambda Y_i + 1)^{1/\lambda}
+```
 
-  $$
-  T_i = \text{sgn}(Y_i - \bar{y}) \cdot |Y_i - \bar{y}|^\gamma
-  $$
+En modo automático, $\lambda$ se ajusta numéricamente para llevar la asimetría $g$ de $Y$ lo más cerca posible de $0$.
 
-  En modo automático, si la curtosis tras Box-Cox cumple $\text{Cu} < 3$ se busca $0 < \gamma < 1$, y si $\text{Cu} > 3$ se busca $\gamma > 1$, buscando acercar $\text{Cu}$ a $3$. Para regresar a la escala original se emplea la ecuación inversa:
+**Doble potencia Box-Cox (TSPT)**: parte de los valores Box-Cox centrados respecto a su media $\bar{y}$ y aplica una transformación de potencia con signo:
 
-  $$
-  X_i = \left\lbrace \left[ \left( \frac{T_i}{|T_i|} \cdot |T_i|^{1/\gamma} \right) + \bar{y} \right] \lambda + 1 \right\rbrace^{1/\lambda}
-  $$
+```math
+T_i = \text{sgn}(Y_i - \bar{y}) \cdot |Y_i - \bar{y}|^\gamma
+```
+
+En modo automático, si la curtosis tras Box-Cox cumple $\text{Cu} < 3$ se busca $0 < \gamma < 1$, y si $\text{Cu} > 3$ se busca $\gamma > 1$, buscando acercar $\text{Cu}$ a $3$. Para regresar a la escala original se emplea la ecuación inversa:
+
+```math
+X_i = \left\{ \left[ \left( \frac{T_i}{|T_i|} \cdot |T_i|^{1/\gamma} \right) + \bar{y} \right] \lambda + 1 \right\}^{1/\lambda}
+```
 
 Si la serie original contiene valores menores o iguales a cero, se suma automáticamente un desplazamiento $c = |\min(X)| + 1$ antes de transformar y se resta al desnormalizar.
 
@@ -142,28 +144,33 @@ Si la serie original contiene valores menores o iguales a cero, se suma automát
 
 Para cada retraso $0 \le k < N$:
 
-$$
+```math
 C_k = \frac{1}{N} \sum_{t=1}^{N-k} (X_t - \bar{X})(X_{t+k} - \bar{X}), \qquad R_k = \frac{C_k}{C_0}
-$$
+```
 
 La autocorrelación parcial $\phi_{kk}$ se obtiene resolviendo el sistema de Yule-Walker de orden $k$, y las bandas de significancia de Anderson al 95% se calculan mediante:
 
-$$
+```math
 L(95\%) = \frac{-1 \pm 1.96\sqrt{N - k - 1}}{N - k}
-$$
+```
 
 ### 4. Estimación de modelos y selección
 
 Trabajando sobre la serie centrada $Z_t = X_t - \mu$:
 
-- **Modelos $\text{AR}(p)$**: los coeficientes $\hat{\phi}_1, \dots, \hat{\phi}_p$ se calculan con las ecuaciones de Yule-Walker y los residuales $\varepsilon_t$ se despejan directamente de $Z_t - \sum_{i=1}^p \hat{\phi}_i Z_{t-i}$.
-- **Modelos $\text{MA}(q)$**: partiendo de $\theta = 0$ y $\sigma_\varepsilon^2 = C_0$, se iteran hasta convergencia las expresiones de momentos de Box-Jenkins:
+**Modelos AR(p)**: los coeficientes $\hat{\phi}$ se calculan con las ecuaciones de Yule-Walker y los residuales se despejan directamente a partir de la serie centrada:
 
-  $$
-  \sigma_\varepsilon^2 = \frac{C_0}{1 + \sum_{j=1}^q \theta_j^2}, \qquad \theta_j = -\left[\frac{C_j}{\sigma_\varepsilon^2} - \sum_{m=1}^{q-j} \theta_m \theta_{m+j}\right]
-  $$
+```math
+\varepsilon_t = Z_t - \sum_{i=1}^p \hat{\phi}_i Z_{t-i}
+```
 
-- **Modelos $\text{ARMA}(p, q)$**: se estima primero la parte $\text{AR}(p)$, se ajusta la componente $\text{MA}(q)$ sobre las autocovarianzas de los residuales autorregresivos y se reconstruye recursivamente la serie de errores $\varepsilon_t$.
+**Modelos MA(q)**: partiendo de $\theta = 0$ y $\sigma_\varepsilon^2 = C_0$, se iteran hasta convergencia las expresiones de momentos de Box-Jenkins:
+
+```math
+\sigma_\varepsilon^2 = \frac{C_0}{1 + \sum_{j=1}^q \theta_j^2}, \qquad \theta_j = -\left[\frac{C_j}{\sigma_\varepsilon^2} - \sum_{m=1}^{q-j} \theta_m \theta_{m+j}\right]
+```
+
+**Modelos ARMA(p, q)**: se estima primero la parte $\text{AR}(p)$, se ajusta la componente $\text{MA}(q)$ sobre las autocovarianzas de los residuales autorregresivos y se reconstruye recursivamente la serie de errores $\varepsilon_t$.
 
 La selección automática escoge el modelo con menor $\text{AIC} = N \ln(\hat{\sigma}_\varepsilon^2) + 2(p + q + 1)$, desempatando por parsimonia en favor del menor número de parámetros.
 
@@ -173,8 +180,8 @@ El pronóstico a $h$ pasos se evalúa recursivamente tomando $\mathbb{E}[\vareps
 
 Para la simulación de muestras sintéticas se generan pares normales estándar mediante Box-Muller con $\pi = 3.14$:
 
-$$
+```math
 w_1 = \left(\ln\left(\frac{1}{\alpha_1}\right)\right)^{1/2} \cos(2\pi\alpha_2), \qquad w_2 = \left(\ln\left(\frac{1}{\alpha_1}\right)\right)^{1/2} \text{sen}(2\pi\alpha_2)
-$$
+```
 
 con $\alpha_1, \alpha_2 \sim U[0, 1]$. Cada serie se simula escalando el ruido como $\varepsilon_t = \hat{\sigma}_\varepsilon w_t$, descartando 50 pasos iniciales de estabilización y desnormalizando el resultado final.
