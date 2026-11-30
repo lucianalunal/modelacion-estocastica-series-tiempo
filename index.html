@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es" data-radius="sharp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Box-Jenkins: Laboratorio de modelación estocástica de series de tiempo</title>
+  <meta name="description" content="Herramienta interactiva para normalización Box-Cox y doble potencia (TSPT), correlogramas con límites de Anderson, calibración AR/MA/ARMA por AIC, pronóstico y simulación Box-Muller.">
+  <meta property="og:title" content="Box-Jenkins: Laboratorio de modelación estocástica">
+  <meta property="og:description" content="Análisis, calibración ARMA, pronóstico recursivo y simulación sintética Box-Muller en escala original.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#eef0f3">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-stage">Saltar al escenario principal</a>
+
+  <!-- Barra fija superior -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <button type="button" class="btn btn--secondary btn--sm mobile-rail-toggle" id="btn-mobile-rail" aria-expanded="false" aria-controls="control-rail">
+          Parámetros
+        </button>
+        <svg class="brand__mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect width="24" height="24" rx="4" fill="currentColor"/>
+          <path d="M4 16.5L8.2 11.2L11.8 14.3L16.2 7.2L20 10.4" stroke="var(--sheet)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16.2" cy="7.2" r="2.2" fill="var(--accent)" stroke="var(--sheet)" stroke-width="1.2"/>
+        </svg>
+        <span class="brand__title">Box–Jenkins</span>
+        <span class="brand__sep" aria-hidden="true">/</span>
+        <span class="brand__source" id="active-source-label">Serie hidrológica anual (18 observaciones)</span>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--secondary btn--sm hide-mobile" id="btn-view-mode" aria-pressed="false">
+          Ver cuaderno completo
+        </button>
+        <button type="button" class="btn btn--secondary btn--sm" id="btn-theme" aria-label="Cambiar entre modo claro y oscuro">
+          Oscuro
+        </button>
+        <button type="button" class="btn btn--primary btn--sm" id="btn-download-all">
+          CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <div class="rail-backdrop" id="rail-backdrop" hidden></div>
+
+    <!-- Riel lateral de configuración -->
+    <aside class="rail" id="control-rail" aria-label="Configuración del modelo estocástico">
+      <!-- Grupo 1: Serie de entrada -->
+      <section class="rail__group" aria-labelledby="rail-h-data">
+        <div class="rail__head">
+          <h2 class="rail__title" id="rail-h-data">Serie de entrada</h2>
+          <span class="rail__step">01</span>
+        </div>
+
+        <label class="dropzone" id="file-dropzone" for="file-input">
+          <input type="file" id="file-input" accept=".csv,.txt,.xlsx,.xls">
+          <span class="dropzone__main">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M8 11V3m0 0L5 6m3-3l3 3M2.5 11.5v1a1 1 0 001 1h9a1 1 0 001-1v-1"/>
+            </svg>
+            <span id="dropzone-label">Cargar archivo .csv, .txt o .xlsx</span>
+          </span>
+          <span class="dropzone__hint" id="dropzone-hint">O arrastra una tabla con columna numérica</span>
+        </label>
+
+        <div class="field" id="uploaded-col-wrap" hidden>
+          <label class="field__label" for="select-uploaded-col">
+            <span>Columna numérica</span>
+          </label>
+          <select class="select" id="select-uploaded-col"></select>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="select-preset">
+            <span>Serie predefinida</span>
+            <button type="button" class="link" id="btn-reset-series" hidden>Usar predefinida</button>
+          </label>
+          <select class="select" id="select-preset">
+            <option value="hidrologica_18">Hidrológica anual (18 datos)</option>
+            <option value="prueba_6">Muestra corta de prueba (6 datos)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Grupo 2: Transformación -->
+      <section class="rail__group" aria-labelledby="rail-h-norm">
+        <div class="rail__head">
+          <h2 class="rail__title" id="rail-h-norm">Transformación</h2>
+          <span class="rail__step">02</span>
+        </div>
+
+        <div class="radio-list" role="radiogroup" aria-labelledby="rail-h-norm">
+          <label class="radio-item">
+            <span class="radio-item__left">
+              <input type="radio" name="norm_type" value="ninguna">
+              <span>Escala original</span>
+            </span>
+            <span class="radio-item__formula">Xₜ</span>
+          </label>
+          <label class="radio-item">
+            <span class="radio-item__left">
+              <input type="radio" name="norm_type" value="log">
+              <span>Logaritmo natural</span>
+            </span>
+            <span class="radio-item__formula">ln(Xₜ)</span>
+          </label>
+          <label class="radio-item">
+            <span class="radio-item__left">
+              <input type="radio" name="norm_type" value="box-cox">
+              <span>Potencia Box-Cox</span>
+            </span>
+            <span class="radio-item__formula">λ</span>
+          </label>
+          <label class="radio-item">
+            <span class="radio-item__left">
+              <input type="radio" name="norm_type" value="doble_potencia" checked>
+              <span>Doble potencia TSPT</span>
+            </span>
+            <span class="radio-item__formula">λ, γ</span>
+          </label>
+        </div>
+
+        <div class="field" id="norm-mode-wrap">
+          <span class="field__label">Ajuste de exponentes</span>
+          <div class="seg" role="group" aria-label="Modo de parámetros de transformación">
+            <button type="button" class="seg__btn" data-norm-mode="auto" aria-pressed="true">Automático</button>
+            <button type="button" class="seg__btn" data-norm-mode="manual" aria-pressed="false">Manual</button>
+          </div>
+        </div>
+
+        <div class="field" id="manual-lambda-wrap" hidden>
+          <label class="field__label" for="input-lambda">
+            <span>Parámetro Box-Cox (λ)</span>
+          </label>
+          <input class="input-num" type="number" id="input-lambda" value="-0.2000" step="0.05">
+        </div>
+
+        <div class="field" id="manual-gamma-wrap" hidden>
+          <label class="field__label" for="input-gamma">
+            <span>Exponente doble potencia (γ)</span>
+          </label>
+          <input class="input-num" type="number" id="input-gamma" value="0.8300" min="0.05" max="5" step="0.01">
+        </div>
+
+        <div class="solved-kv mono" id="rail-solved-params" aria-live="polite"></div>
+      </section>
+
+      <!-- Grupo 3: Calibración y simulación -->
+      <section class="rail__group" aria-labelledby="rail-h-cal">
+        <div class="rail__head">
+          <h2 class="rail__title" id="rail-h-cal">Calibración y horizonte</h2>
+          <span class="rail__step">03</span>
+        </div>
+
+        <div class="field">
+          <span class="field__label">Familias evaluadas</span>
+          <div class="check-row">
+            <label class="check-chip">
+              <input type="checkbox" name="family" value="AR(p)" checked>
+              <span>AR(p)</span>
+            </label>
+            <label class="check-chip">
+              <input type="checkbox" name="family" value="MA(q)" checked>
+              <span>MA(q)</span>
+            </label>
+            <label class="check-chip">
+              <input type="checkbox" name="family" value="ARMA(p,q)" checked>
+              <span>ARMA</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="range-max-p">
+            <span>Orden máximo AR (p)</span>
+            <span class="field__val" id="val-max-p">3</span>
+          </label>
+          <input type="range" id="range-max-p" min="1" max="3" value="3">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="range-max-q">
+            <span>Orden máximo MA (q)</span>
+            <span class="field__val" id="val-max-q">3</span>
+          </label>
+          <input type="range" id="range-max-q" min="1" max="3" value="3">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="range-lags">
+            <span>Retrasos del correlograma (k)</span>
+            <span class="field__val" id="val-lags">8</span>
+          </label>
+          <input type="range" id="range-lags" min="1" max="15" value="8">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="range-forecast">
+            <span>Horizonte de pronóstico (h)</span>
+            <span class="field__val" id="val-forecast">5</span>
+          </label>
+          <input type="range" id="range-forecast" min="1" max="20" value="5">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="range-sim">
+            <span>Series sintéticas Box-Muller</span>
+            <span class="field__val" id="val-sim">4</span>
+          </label>
+          <input type="range" id="range-sim" min="1" max="15" value="4">
+        </div>
+
+        <button type="button" class="btn btn--secondary btn--sm" id="btn-reseed">
+          Generar nueva muestra aleatoria
+        </button>
+      </section>
+    </aside>
+
+    <!-- Escenario analítico principal -->
+    <main class="stage-main" id="main-stage">
+      <header class="mast">
+        <div class="mast__top">
+          <div class="mast__heading">
+            <p class="mast__eyebrow" id="mast-eyebrow">Metodología Box–Jenkins · Escala original e inversa exacta</p>
+            <h1>Modelación estocástica de series de tiempo</h1>
+            <p class="mast__sub">
+              Normalización por potencia, correlogramas con prueba de Anderson al 95%, calibración AR, MA y ARMA por criterio de Akaike y generación sintética mediante Box-Muller.
+            </p>
+          </div>
+        </div>
+
+        <div id="error-banner" class="status-bar" role="alert" hidden></div>
+
+        <!-- Tira de 5 hallazgos clave -->
+        <section class="findings" aria-label="Resumen de diagnóstico de la serie">
+          <div class="finding">
+            <span class="finding__label">
+              <span>Modelo activo</span>
+              <span class="mono" id="kpi-model-badge">Óptimo AIC</span>
+            </span>
+            <div class="finding__value finding__value--accent" id="kpi-model">—</div>
+            <span class="finding__meta" id="kpi-model-meta">AIC — · σ²ε —</span>
+          </div>
+
+          <div class="finding">
+            <span class="finding__label">
+              <span>Media muestral (ȳ)</span>
+              <span class="mono" id="kpi-n">n = —</span>
+            </span>
+            <div class="finding__value" id="kpi-mean">—</div>
+            <span class="finding__meta" id="kpi-range">Rango —</span>
+          </div>
+
+          <div class="finding">
+            <span class="finding__label">
+              <span>Desviación (S)</span>
+              <span class="mono">Insesgada</span>
+            </span>
+            <div class="finding__value" id="kpi-std">—</div>
+            <span class="finding__meta" id="kpi-cv">CV = —</span>
+          </div>
+
+          <div class="finding">
+            <span class="finding__label">
+              <span>Asimetría (g)</span>
+              <span class="mono">Meta 0</span>
+            </span>
+            <div class="finding__value" id="kpi-skew">—</div>
+            <span class="finding__meta" id="kpi-skew-trans">Transformada: —</span>
+          </div>
+
+          <div class="finding">
+            <span class="finding__label">
+              <span>Curtosis (Cu)</span>
+              <span class="mono">Meta 3</span>
+            </span>
+            <div class="finding__value" id="kpi-kurt">—</div>
+            <span class="finding__meta" id="kpi-kurt-trans">Transformada: —</span>
+          </div>
+        </section>
+      </header>
+
+      <!-- Navegación por etapas -->
+      <nav class="stage-bar" id="stage-nav" aria-label="Etapas del flujo Box-Jenkins">
+        <div class="tabs" role="tablist" id="stage-tablist">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-1" id="tab-1" data-stage="1">
+            <span class="tab-btn__num">01</span>Serie y momentos
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-2" id="tab-2" data-stage="2">
+            <span class="tab-btn__num">02</span>Normalización
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-3" id="tab-3" data-stage="3">
+            <span class="tab-btn__num">03</span>Correlogramas
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-4" id="tab-4" data-stage="4">
+            <span class="tab-btn__num">04</span>Modelos ARMA
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-5" id="tab-5" data-stage="5">
+            <span class="tab-btn__num">05</span>Pronóstico
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-6" id="tab-6" data-stage="6">
+            <span class="tab-btn__num">06</span>Simulación y CSV
+          </button>
+          <span class="tabs__indicator" id="tabs-indicator" aria-hidden="true"></span>
+        </div>
+      </nav>
+
+      <!-- ETAPA 01: Serie y momentos -->
+      <section class="stage-panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>01. Serie observada y momentos muestrales</h2>
+            <p class="stage-panel__desc">Inspección de la serie en escala original con estimadores insesgados (divisor n − 1) y sesgados (divisor n).</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" data-export-csv="estadisticos.csv">
+            Descargar estadisticos.csv
+          </button>
+        </div>
+
+        <div class="split">
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Momentos de la muestra original</h3>
+              <span class="sheet__meta">Escala X(t)</span>
+            </div>
+            <div class="rows" id="stats-orig-list"></div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Trayectoria histórica observada</h3>
+              <button type="button" class="link" data-svg-export="chart-hist" data-svg-name="01_serie_historica.svg">Exportar SVG</button>
+            </div>
+            <div class="chart-host" id="chart-hist"></div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>Magnitud observada X(t)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--muted)"></span>Media muestral ȳ (línea segmentada)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 02: Normalización -->
+      <section class="stage-panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>02. Normalización y verificación de inversa</h2>
+            <p class="stage-panel__desc">Reducción de asimetría (g → 0) mediante Box-Cox y ajuste de curtosis (Cu → 3) con doble potencia con signo (TSPT).</p>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Comparativa de momentos</h3>
+              <span class="sheet__meta" id="norm-method-tag">TSPT</span>
+            </div>
+            <div class="table-scroll">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Momento</th>
+                    <th class="num">Original (X)</th>
+                    <th class="num">Transformada</th>
+                  </tr>
+                </thead>
+                <tbody id="table-norm-comp"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Escala original frente a escala normalizada</h3>
+              <button type="button" class="link" data-svg-export="chart-norm" data-svg-name="02_normalizacion.svg">Exportar SVG</button>
+            </div>
+            <div class="chart-host" id="chart-norm"></div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Desglose paso a paso y comprobación de desnormalización</h3>
+            <span class="sheet__meta">Verificación exacta X̂ᵢ = Xᵢ</span>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger" id="table-norm-steps">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="math-grid">
+            <div class="math-col">
+              <h4 class="math-col__title">Transformación directa Box-Cox y TSPT</h4>
+              <div class="math-line">$$Y_i = \frac{X_i^\lambda - 1}{\lambda} \quad (\lambda \neq 0), \qquad T_i = \operatorname{sgn}(Y_i - \bar{Y}) \cdot |Y_i - \bar{Y}|^\gamma$$</div>
+            </div>
+            <div class="math-col">
+              <h4 class="math-col__title">Ecuación general de desnormalización</h4>
+              <div class="math-line">$$X_i = \left\{ \left[ \left( \frac{T_i}{|T_i|} \cdot |T_i|^{1/\gamma} \right) + \bar{Y} \right] \lambda + 1 \right\}^{1/\lambda}$$</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 03: Correlogramas -->
+      <section class="stage-panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>03. Correlogramas y bandas de significancia de Anderson</h2>
+            <p class="stage-panel__desc">Autocorrelación simple (Rₖ) y parcial por Yule-Walker (φₖₖ) evaluadas frente a los límites bilaterales al 95%.</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" data-export-csv="autocorrelacion.csv">
+            Descargar autocorrelacion.csv
+          </button>
+        </div>
+
+        <div class="split split--equal">
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Autocorrelación simple (Rₖ)</h3>
+              <button type="button" class="link" data-svg-export="chart-acf" data-svg-name="03_acf_anderson.svg">Exportar SVG</button>
+            </div>
+            <div class="chart-host" id="chart-acf"></div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>Rₖ dentro de banda</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--dash"></span>L⁺ / L⁻ Anderson 95%</span>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Autocorrelación parcial (PACF, φₖₖ)</h3>
+              <button type="button" class="link" data-svg-export="chart-pacf" data-svg-name="03_pacf_anderson.svg">Exportar SVG</button>
+            </div>
+            <div class="chart-host" id="chart-pacf"></div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>φₖₖ Yule-Walker</span>
+              <span class="legend-item"><span class="legend-swatch legend-swatch--dash"></span>L⁺ / L⁻ Anderson 95%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Tabla numérica de autocovarianzas y límites de Anderson</h3>
+            <span class="sheet__meta" id="corr-meta-label">k = 0 … 8</span>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th class="num">k</th>
+                  <th class="num">Cₖ</th>
+                  <th class="num">Rₖ</th>
+                  <th class="num">PACF (φₖₖ)</th>
+                  <th class="num">N − k</th>
+                  <th class="num">√(N − k − 1)</th>
+                  <th class="num">L⁺ (95%)</th>
+                  <th class="num">L⁻ (95%)</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="table-corr-body"></tbody>
+            </table>
+          </div>
+
+          <div class="math-grid">
+            <div class="math-col">
+              <h4 class="math-col__title">Autocovarianza y autocorrelación muestral</h4>
+              <div class="math-line">$$C_k = \frac{1}{N}\sum_{t=1}^{N-k}(X_t - \bar{X})(X_{t+k} - \bar{X}), \qquad R_k = \frac{C_k}{C_0}$$</div>
+            </div>
+            <div class="math-col">
+              <h4 class="math-col__title">Límites de confianza de Anderson (95%)</h4>
+              <div class="math-line">$$L(95\%) = \frac{-1 \pm 1.96\sqrt{N - k - 1}}{N - k}$$</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 04: Modelos AR, MA y ARMA -->
+      <section class="stage-panel" id="panel-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>04. Calibración y selección de modelos AR(p), MA(q) y ARMA(p, q)</h2>
+            <p class="stage-panel__desc">Haz clic en cualquier fila para inspeccionar sus coeficientes, iteraciones de convergencia MA y activarlo en pronóstico.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn--secondary btn--sm" id="btn-use-optimal" hidden>
+              Volver al óptimo AIC
+            </button>
+            <button type="button" class="btn btn--secondary btn--sm" data-export-csv="modelos_evaluados.csv">
+              Descargar modelos_evaluados.csv
+            </button>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Clasificación por criterio de información de Akaike (AIC) y parsimonia</h3>
+            <span class="sheet__meta" id="models-count-meta">— modelos calibrados</span>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger ledger--interactive">
+              <thead>
+                <tr>
+                  <th>Modelo</th>
+                  <th>Familia</th>
+                  <th class="num">p</th>
+                  <th class="num">q</th>
+                  <th class="num">Parámetros</th>
+                  <th>Coeficientes estimados</th>
+                  <th class="num">σ²ε residual</th>
+                  <th class="num">AIC</th>
+                  <th class="num">BIC</th>
+                  <th class="num">ΔAIC</th>
+                </tr>
+              </thead>
+              <tbody id="table-models-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title" id="insp-model-title">Parámetros del modelo seleccionado</h3>
+              <button type="button" class="btn btn--secondary btn--sm" id="btn-activate-inspected">
+                Usar en pronóstico y simulación
+              </button>
+            </div>
+            <div class="rows" id="insp-params-list"></div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Iteraciones de convergencia Box-Jenkins (MA)</h3>
+              <span class="sheet__meta" id="insp-iter-meta">Componente de promedios móviles</span>
+            </div>
+            <div id="insp-iter-container"></div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Ecuaciones de estimación de parámetros</h3>
+            <span class="sheet__meta">Serie centrada Zₜ = Xₜ − μ</span>
+          </div>
+          <div class="math-grid">
+            <div class="math-col">
+              <h4 class="math-col__title">Autorregresivos AR(p) por Yule-Walker</h4>
+              <div class="math-line">$$Z_t = \phi_1 Z_{t-1} + \dots + \phi_p Z_{t-p} + \varepsilon_t, \qquad \text{AR}(1): \hat{\phi}_1 = r_1$$</div>
+              <div class="math-line">$$\text{AR}(2): \quad \hat{\phi}_1 = \frac{r_1(1 - r_2)}{1 - r_1^2}, \qquad \hat{\phi}_2 = \frac{r_2 - r_1^2}{1 - r_1^2}$$</div>
+            </div>
+            <div class="math-col">
+              <h4 class="math-col__title">Promedios móviles MA(q) y ARMA(p, q) iterativo</h4>
+              <div class="math-line">$$\sigma_\varepsilon^2 = \frac{C_0}{1 + \sum_{j=1}^q \theta_j^2}, \qquad \theta_j = -\left[\frac{C_j}{\sigma_\varepsilon^2} - \sum_{m=1}^{q-j}\theta_m\theta_{m+j}\right]$$</div>
+              <div class="math-line">$$\text{AIC} = N \ln(\hat{\sigma}_\varepsilon^2) + 2(p + q + 1)$$</div>
+              <div class="math-line">$$\text{BIC} = N \ln(\hat{\sigma}_\varepsilon^2) + (p + q + 1)\ln(N)$$</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 05: Pronóstico -->
+      <section class="stage-panel" id="panel-5" role="tabpanel" aria-labelledby="tab-5" hidden>
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>05. Pronóstico recursivo e intervalos de confianza al 95%</h2>
+            <p class="stage-panel__desc">Proyección a h pasos evaluada con pesos lineales ψⱼ e invertida exactamente a las unidades originales de la serie.</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" data-export-csv="pronostico.csv">
+            Descargar pronostico.csv
+          </button>
+        </div>
+
+        <div class="split">
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title" id="fc-table-title">Tabla de pronóstico</h3>
+              <span class="sheet__meta">Escala original</span>
+            </div>
+            <div class="table-scroll">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Horizonte</th>
+                    <th class="num">Pronóstico</th>
+                    <th class="num">IC inf. 95%</th>
+                    <th class="num">IC sup. 95%</th>
+                  </tr>
+                </thead>
+                <tbody id="table-fc-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet__head">
+              <h3 class="sheet__title">Continuidad histórica y abanico de incertidumbre</h3>
+              <button type="button" class="link" data-svg-export="chart-forecast" data-svg-name="05_pronostico.svg">Exportar SVG</button>
+            </div>
+            <div class="chart-host" id="chart-forecast"></div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--ink)"></span>Serie histórica</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--accent)"></span>Pronóstico puntual e IC 95%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ETAPA 06: Simulación y exportación -->
+      <section class="stage-panel" id="panel-6" role="tabpanel" aria-labelledby="tab-6" hidden>
+        <div class="stage-panel__header">
+          <div class="stage-panel__title-wrap">
+            <h2>06. Simulación sintética Box-Muller y exportación CSV</h2>
+            <p class="stage-panel__desc">Generación de ruido blanco gaussiano por pares con π = 3.14, descarte de 50 pasos de calentamiento y desnormalización.</p>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-reseed-stage">
+            Nueva semilla Box-Muller
+          </button>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title" id="sim-chart-title">Trayectorias sintéticas frente a serie histórica</h3>
+            <button type="button" class="link" data-svg-export="chart-sim" data-svg-name="06_simulacion_box_muller.svg">Exportar SVG</button>
+          </div>
+          <div class="chart-host" id="chart-sim"></div>
+          <div class="chart-legend" id="legend-sim"></div>
+
+          <div class="math-grid">
+            <div class="math-col">
+              <h4 class="math-col__title">Generador normal estándar por pares (Box-Muller)</h4>
+              <div class="math-line">$$w_1 = \left(\ln\frac{1}{\alpha_1}\right)^{1/2}\cos(2\pi\alpha_2), \qquad w_2 = \left(\ln\frac{1}{\alpha_1}\right)^{1/2}\operatorname{sen}(2\pi\alpha_2)$$</div>
+            </div>
+            <div class="math-col">
+              <h4 class="math-col__title">Escalamiento del choque aleatorio</h4>
+              <div class="math-line">$$\varepsilon_t = \hat{\sigma}_\varepsilon w_t, \qquad \alpha_1, \alpha_2 \sim U[0, 1], \qquad \pi = 3.14$$</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Valores generados de las muestras sintéticas</h3>
+            <span class="sheet__meta">Escala original desnormalizada</span>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger" id="table-sim-values">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet__head">
+            <h3 class="sheet__title">Exportación directa de tablas</h3>
+            <span class="sheet__meta">Archivos CSV codificados en UTF-8</span>
+          </div>
+          <div class="export-grid">
+            <button type="button" class="export-card" data-export-csv="estadisticos.csv">
+              <span class="export-card__name">Momentos descriptivos</span>
+              <span class="export-card__file"><span>estadisticos.csv</span><span>↓</span></span>
+            </button>
+            <button type="button" class="export-card" data-export-csv="autocorrelacion.csv">
+              <span class="export-card__name">Correlogramas y Anderson</span>
+              <span class="export-card__file"><span>autocorrelacion.csv</span><span>↓</span></span>
+            </button>
+            <button type="button" class="export-card" data-export-csv="modelos_evaluados.csv">
+              <span class="export-card__name">Comparativa ARMA y AIC</span>
+              <span class="export-card__file"><span>modelos_evaluados.csv</span><span>↓</span></span>
+            </button>
+            <button type="button" class="export-card" data-export-csv="pronostico.csv">
+              <span class="export-card__name">Pronóstico e IC 95%</span>
+              <span class="export-card__file"><span>pronostico.csv</span><span>↓</span></span>
+            </button>
+            <button type="button" class="export-card" data-export-csv="series_sinteticas.csv">
+              <span class="export-card__name">Muestras Box-Muller</span>
+              <span class="export-card__file"><span>series_sinteticas.csv</span><span>↓</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="closing-foot">
+        <span>Laboratorio de Modelación Estocástica · Metodología Box–Jenkins</span>
+        <span class="mono">Núcleo numérico en Python (main.py) · Yule-Walker · TSPT · Box-Muller</span>
+      </footer>
+    </main>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
