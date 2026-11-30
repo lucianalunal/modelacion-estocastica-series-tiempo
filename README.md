@@ -4,10 +4,9 @@
 
 Este repositorio implementa una herramienta completa para analizar series de tiempo univariadas mediante la metodología **Box-Jenkins**. El flujo abarca desde el cálculo de momentos muestrales y la normalización por potencia hasta la calibración de modelos $\text{AR}(p)$, $\text{MA}(q)$ y $\text{ARMA}(p, q)$, la generación de pronósticos con intervalos de confianza al 95% y la simulación de muestras sintéticas con el procedimiento de Box-Muller.
 
-El proyecto cuenta con tres modalidades de ejecución que comparten la misma formulación matemática:
-1. **Aplicación web editorial propia (`server.py` + `web/`)**: interfaz web en HTML/CSS/JS con gráficas científicas vectoriales en SVG, modo claro/oscuro, vista por etapa o cuaderno completo, conectada directamente a `main.py` en local y disponible en línea mediante GitHub Pages.
+El proyecto cuenta con dos modalidades de ejecución que comparten la misma formulación matemática:
+1. **Aplicación web interactiva (`server.py` + `web/`)**: interfaz web propia en HTML/CSS/JS con gráficas científicas vectoriales en SVG, modo claro/oscuro y vista por etapa o cuaderno completo, conectada directamente a `main.py` en local y disponible en línea mediante GitHub Pages.
 2. **Script de consola (`main.py`)**: núcleo numérico en Python con ejecución interactiva por terminal.
-3. **Interfaz alternativa en Streamlit (`app.py`)**: versión clásica en Python sobre Streamlit.
 
 ---
 
@@ -33,7 +32,7 @@ pip install -r requirements.txt
 
 ## Cómo ejecutar el proyecto
 
-### 1. Aplicación web propia (Recomendada)
+### 1. Aplicación web
 
 En Windows puedes iniciarla con doble clic sobre `iniciar_web.bat`, o desde terminal:
 
@@ -51,22 +50,15 @@ python main.py
 
 El script solicitará la ruta del archivo de entrada (o usará la serie hidrológica anual de 18 observaciones al presionar `Enter`), el método de normalización deseado, mostrará las gráficas y permitirá exportar las tablas en formato `.csv`.
 
-### 3. Versión alternativa en Streamlit
-
-```powershell
-streamlit run app.py
-```
-
 ---
 
 ## Estructura del repositorio
 
 | Archivo / Carpeta | Descripción |
 | :--- | :--- |
-| `web/` | Interfaz web propia (`index.html`, `styles.css`, `app.js`, `charts.js`, `engine.js`) con gráficas interactivas en SVG, ecuaciones en KaTeX y soporte para GitHub Pages. |
+| `web/` | Interfaz web propia (`index.html`, `styles.css`, `app.js`, `charts.js`, `engine.js`) con gráficas interactivas en SVG, ecuaciones en KaTeX y despliegue automático en GitHub Pages. |
 | `server.py` / `iniciar_web.bat` | Servidor HTTP ligero en Python que conecta la interfaz `web/` directamente con las rutinas numéricas de `main.py`. |
 | `main.py` | Núcleo de cálculo numérico (transformaciones, correlogramas, estimación AR/MA/ARMA, pronóstico y Box-Muller) y modo consola. |
-| `app.py` | Interfaz alternativa construida en Streamlit. |
 | `datos_ejemplo.csv` / `volumen.csv` | Series hidrológicas de prueba en formato CSV para verificar la carga de archivos. |
 | `docs/img/` | Capturas de pantalla de las seis etapas de la interfaz web. |
 
