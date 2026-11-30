@@ -1,14 +1,19 @@
 # Análisis, Modelación y Simulación de Series de Tiempo (Box-Jenkins)
 
-Este repositorio implementa una herramienta completa en Python para analizar series de tiempo univariadas mediante la metodología Box-Jenkins. El flujo abarca desde el cálculo de estadísticos muestrales y la normalización de datos hasta la calibración de modelos $\text{AR}(p)$, $\text{MA}(q)$ y $\text{ARMA}(p, q)$, la generación de pronósticos con intervalos de confianza y la simulación de muestras sintéticas con el procedimiento de Box-Muller.
+🌐 **Aplicación web interactiva en vivo:** [https://lucianalunal.github.io/modelacion-estocastica-series-tiempo/](https://lucianalunal.github.io/modelacion-estocastica-series-tiempo/)
 
-El proyecto cuenta con dos modos de uso: una aplicación web interactiva construida con Streamlit (`app.py`) y un script de consola (`main.py`) que comparte exactamente las mismas rutinas de cálculo.
+Este repositorio implementa una herramienta completa para analizar series de tiempo univariadas mediante la metodología **Box-Jenkins**. El flujo abarca desde el cálculo de momentos muestrales y la normalización por potencia hasta la calibración de modelos $\text{AR}(p)$, $\text{MA}(q)$ y $\text{ARMA}(p, q)$, la generación de pronósticos con intervalos de confianza al 95% y la simulación de muestras sintéticas con el procedimiento de Box-Muller.
+
+El proyecto cuenta con tres modalidades de ejecución que comparten la misma formulación matemática:
+1. **Aplicación web editorial propia (`server.py` + `web/`)**: interfaz web en HTML/CSS/JS con gráficas científicas vectoriales en SVG, modo claro/oscuro, vista por etapa o cuaderno completo, conectada directamente a `main.py` en local y disponible en línea mediante GitHub Pages.
+2. **Script de consola (`main.py`)**: núcleo numérico en Python con ejecución interactiva por terminal.
+3. **Interfaz alternativa en Streamlit (`app.py`)**: versión clásica en Python sobre Streamlit.
 
 ---
 
-## Requisitos e instalación
+## Requisitos e instalación local
 
-Se requiere **Python 3.10 o superior**. Para preparar el entorno desde cero en Windows (PowerShell):
+Se requiere **Python 3.10 o superior**. Para preparar el entorno en Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
@@ -24,19 +29,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Las dependencias principales son `numpy`, `pandas`, `scipy`, `matplotlib`, `plotly`, `streamlit` y `openpyxl` (para lectura de archivos `.xlsx`).
-
 ---
 
 ## Cómo ejecutar el proyecto
 
-### 1. Aplicación web (Streamlit)
+### 1. Aplicación web propia (Recomendada)
+
+En Windows puedes iniciarla con doble clic sobre `iniciar_web.bat`, o desde terminal:
 
 ```powershell
-streamlit run app.py
+python server.py
 ```
 
-Al iniciar, Streamlit abrirá la interfaz en `http://localhost:8501`. Si no abre automáticamente, basta con copiar esa dirección en el navegador.
+El servidor abrirá automáticamente la interfaz en `http://127.0.0.1:8505` ejecutando los cálculos sobre `main.py`. También puedes abrirla directamente sin instalar nada desde [GitHub Pages](https://lucianalunal.github.io/modelacion-estocastica-series-tiempo/).
 
 ### 2. Ejecución por consola
 
@@ -44,7 +49,13 @@ Al iniciar, Streamlit abrirá la interfaz en `http://localhost:8501`. Si no abre
 python main.py
 ```
 
-El script solicitará por teclado la ruta del archivo de entrada (o usará la serie hidrológica de ejemplo si se presiona `Enter`), el método de normalización deseado, mostrará las gráficas de correlogramas y pronóstico, y preguntará si se desean exportar las tablas resultantes en formato `.csv`.
+El script solicitará la ruta del archivo de entrada (o usará la serie hidrológica anual de 18 observaciones al presionar `Enter`), el método de normalización deseado, mostrará las gráficas y permitirá exportar las tablas en formato `.csv`.
+
+### 3. Versión alternativa en Streamlit
+
+```powershell
+streamlit run app.py
+```
 
 ---
 
@@ -52,59 +63,61 @@ El script solicitará por teclado la ruta del archivo de entrada (o usará la se
 
 | Archivo / Carpeta | Descripción |
 | :--- | :--- |
-| `app.py` | Interfaz web en Streamlit con gráficas interactivas en Plotly, tablas detalladas y botones de descarga en CSV. |
+| `web/` | Interfaz web propia (`index.html`, `styles.css`, `app.js`, `charts.js`, `engine.js`) con gráficas interactivas en SVG, ecuaciones en KaTeX y soporte para GitHub Pages. |
+| `server.py` / `iniciar_web.bat` | Servidor HTTP ligero en Python que conecta la interfaz `web/` directamente con las rutinas numéricas de `main.py`. |
 | `main.py` | Núcleo de cálculo numérico (transformaciones, correlogramas, estimación AR/MA/ARMA, pronóstico y Box-Muller) y modo consola. |
-| `datos_ejemplo.csv` / `volumen.csv` | Series de prueba en formato CSV para probar la carga de archivos externos. |
-| `requirements.txt` | Lista de paquetes de Python necesarios para ejecutar el proyecto. |
-| `docs/img/` | Capturas de pantalla de la interfaz utilizadas en esta documentación. |
+| `app.py` | Interfaz alternativa construida en Streamlit. |
+| `datos_ejemplo.csv` / `volumen.csv` | Series hidrológicas de prueba en formato CSV para verificar la carga de archivos. |
+| `docs/img/` | Capturas de pantalla de las seis etapas de la interfaz web. |
 
 ---
 
-## Guía de uso de la aplicación
+## Guía visual de la interfaz
 
-### Barra lateral de configuración
+### Riel lateral de parámetros y barra superior
 
-1. **Serie de entrada**: permite subir archivos `.csv`, `.txt` o `.xlsx` (si el archivo tiene varias columnas numéricas, se habilita un selector para elegir la columna de análisis). Si no se carga ningún archivo, se puede alternar entre dos series precargadas: una serie hidrológica anual de 18 observaciones y una serie corta de prueba de 6 datos (`[18, 23, 14, 30, 25, 16]`).
-2. **Transformación**: permite trabajar en escala original o aplicar normalización por logaritmos, Box-Cox o doble potencia (TSPT). En estos dos últimos métodos es posible dejar que el programa optimice $\lambda$ y $\gamma$ automáticamente, o introducir valores manuales.
-3. **Calibración y simulación**: permite elegir qué familias evaluar (`AR(p)`, `MA(q)`, `ARMA(p,q)`), ajustar los órdenes máximos $p$ y $q$ (hasta 3), definir el número de retrasos $k$ para los correlogramas, el horizonte de pronóstico $h$ y la cantidad de series sintéticas a generar.
+1. **Serie de entrada**: permite cargar o arrastrar archivos `.csv`, `.txt` o `.xlsx` (con detección automática de columnas numéricas y ejes temporales como `Año`), o alternar entre la serie hidrológica anual de 18 observaciones y la serie corta de prueba (`[18, 23, 14, 30, 25, 16]`).
+2. **Transformación**: permite modelar en escala original o aplicar logaritmo natural, Box-Cox o doble potencia (TSPT), con optimización automática de $\lambda$ ($g \to 0$) y $\gamma$ ($\text{Cu} \to 3$) o ingreso manual.
+3. **Calibración y horizonte**: selección de familias `AR(p)`, `MA(q)` y `ARMA(p,q)`, órdenes máximos $p$ y $q$, retrasos $k$ del correlograma, horizonte de pronóstico $h$ y número de muestras sintéticas Box-Muller.
+4. **Modos de visualización**: conmutador entre **Vista por etapa**, **Ver cuaderno completo** (las 6 secciones desplegadas en una sola hoja continua), **Modo claro / Modo oscuro**, exportación vectorial **SVG** en cada gráfica y descarga directa de los **5 archivos CSV**.
 
-### Pestañas principales
+### Etapas del laboratorio
 
-#### 1. Datos y estadísticos
+#### 01. Serie observada y momentos muestrales
 
-Presenta la tabla de momentos muestrales de la serie original (media, mediana, varianza y desviación estándar insesgadas y sesgadas, coeficiente de variación, sesgo y curtosis) junto con su gráfica temporal.
+Presenta los momentos descriptivos en escala original (media, mediana, varianza y desviación estándar insesgadas y sesgadas, coeficiente de variación, asimetría y curtosis) junto con la trayectoria histórica interactiva.
 
-![Pestaña Datos y estadísticos](docs/img/01_datos_estadisticos.png)
+![Etapa 01: Serie y momentos](docs/img/01_datos_estadisticos.png)
 
-#### 2. Normalización
+#### 02. Normalización y verificación de inversa
 
-Muestra los parámetros ajustados ($\lambda$, $\bar{y}$, $\gamma$ y desplazamiento $c$ en caso de valores no positivos), la tabla comparativa entre estadísticos originales y transformados, las gráficas comparativas y el desglose paso a paso de la transformación y su inversa.
+Compara los momentos antes y después de normalizar, grafica la serie original frente a la transformada de manera sincronizada y desglosa paso a paso la transformación directa y su desnormalización exacta $\hat{X}_i = X_i$.
 
-![Pestaña Normalización](docs/img/02_normalizacion.png)
+![Etapa 02: Normalización](docs/img/02_normalizacion.png)
 
-#### 3. Correlogramas
+#### 03. Correlogramas y bandas de significancia de Anderson
 
-Grafica la función de autocorrelación simple ($R_k$) y parcial (PACF) junto con las bandas de Anderson al 95%, además de la tabla completa de $C_k$, $R_k$, $\phi_{kk}$, $N-k$, $\sqrt{N-k-1}$, $L^+$ y $L^-$.
+Grafica las funciones de autocorrelación simple ($R_k$) y parcial por Yule-Walker ($\phi_{kk}$) junto con las bandas bilaterales de Anderson al 95%, acompañadas de la tabla completa de $C_k$, $R_k$, $\phi_{kk}$, $N-k$, $\sqrt{N-k-1}$, $L^+$ y $L^-$.
 
-![Pestaña Correlogramas](docs/img/03_correlogramas.png)
+![Etapa 03: Correlogramas](docs/img/03_correlogramas.png)
 
-#### 4. Modelos AR, MA y ARMA
+#### 04. Calibración de modelos AR, MA y ARMA
 
-Ordena todos los modelos evaluados según el criterio de Akaike (AIC) y el principio de parsimonia, marca el modelo óptimo y permite inspeccionar sus coeficientes y la tabla de iteraciones de convergencia para modelos con componente MA.
+Clasifica todos los modelos candidatos según el criterio de información de Akaike (AIC) y el principio de parsimonia. Al seleccionar cualquier fila se inspeccionan sus parámetros ($\bar{y}$, $\hat{\phi}$, $\hat{\theta}$, $\hat{\sigma}_\varepsilon^2$), la tabla de iteraciones de convergencia MA de Box-Jenkins y se puede activar dicho modelo para pronóstico y simulación.
 
-![Pestaña Modelos AR, MA y ARMA](docs/img/04_modelos.png)
+![Etapa 04: Modelos AR, MA y ARMA](docs/img/04_modelos.png)
 
-#### 5. Pronóstico
+#### 05. Pronóstico recursivo
 
-Muestra la tabla de valores pronosticados a $h$ pasos con sus límites inferior y superior del 95%, desnormalizados a la escala original, y su gráfica continua respecto al histórico.
+Muestra la proyección puntual a $h$ pasos y sus intervalos de confianza del 95% invertidos a la escala original, enlazados gráficamente con el registro histórico.
 
-![Pestaña Pronóstico](docs/img/05_pronostico.png)
+![Etapa 05: Pronóstico](docs/img/05_pronostico.png)
 
-#### 6. Simulación y exportación
+#### 06. Simulación sintética Box-Muller y exportación CSV
 
-Superpone las trayectorias sintéticas generadas con la serie histórica y ofrece cinco botones para descargar en CSV las tablas de estadísticos, autocorrelación, modelos evaluados, pronóstico y series sintéticas.
+Superpone las trayectorias sintéticas generadas con la serie histórica (con resaltado interactivo por serie en la leyenda) y permite descargar en un clic las tablas `estadisticos.csv`, `autocorrelacion.csv`, `modelos_evaluados.csv`, `pronostico.csv` y `series_sinteticas.csv`.
 
-![Pestaña Simulación y exportación](docs/img/06_simulacion.png)
+![Etapa 06: Simulación y exportación](docs/img/06_simulacion.png)
 
 ---
 
